@@ -1,0 +1,1 @@
+- [2026-10-21] (frontend): verify provider health and fallback routing
