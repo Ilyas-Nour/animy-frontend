@@ -1,1 +1,2 @@
 - [2026-10-21] (frontend): verify provider health and fallback routing
+- [2026-10-23] (frontend): review AniList query fields and character mapping
