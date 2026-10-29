@@ -2,3 +2,4 @@
 - [2026-10-23] (frontend): review AniList query fields and character mapping
 - [2026-10-25] (frontend): check edge route caching headers and timeouts
 - [2026-10-27] (frontend): verify subtitle track parsing and player state reset
+- [2026-10-29] (frontend): test mobile responsiveness on reader and player views
