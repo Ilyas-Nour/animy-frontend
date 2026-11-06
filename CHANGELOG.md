@@ -6,3 +6,4 @@
 - [2026-10-31] (frontend): verify provider health and fallback routing
 - [2026-11-02] (frontend): review AniList query fields and character mapping
 - [2026-11-04] (frontend): check edge route caching headers and timeouts
+- [2026-11-06] (frontend): verify subtitle track parsing and player state reset
