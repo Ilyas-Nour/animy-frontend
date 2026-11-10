@@ -8,3 +8,4 @@
 - [2026-11-04] (frontend): check edge route caching headers and timeouts
 - [2026-11-06] (frontend): verify subtitle track parsing and player state reset
 - [2026-11-08] (frontend): test mobile responsiveness on reader and player views
+- [2026-11-10] (frontend): verify provider health and fallback routing
