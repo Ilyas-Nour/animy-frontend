@@ -10,3 +10,4 @@
 - [2026-11-08] (frontend): test mobile responsiveness on reader and player views
 - [2026-11-10] (frontend): verify provider health and fallback routing
 - [2026-11-12] (frontend): review AniList query fields and character mapping
+- [2026-11-14] (frontend): check edge route caching headers and timeouts
