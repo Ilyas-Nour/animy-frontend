@@ -34,10 +34,17 @@ export async function GET(request: NextRequest) {
         }
 
         const data = await response.json()
+        const items = Array.isArray(data?.data) ? data.data : []
+
+        if (items.length === 0 && !q && !status && !type) {
+            throw new Error('Backend returned empty browse manga list')
+        }
         
         return NextResponse.json(data, {
             headers: {
-                'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+                'Cache-Control': items.length > 0
+                    ? 'public, s-maxage=300, stale-while-revalidate=600'
+                    : 'no-store',
             }
         })
     } catch (error: any) {
