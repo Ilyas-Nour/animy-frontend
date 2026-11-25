@@ -41,12 +41,15 @@ export async function GET(req: NextRequest) {
     const response = await fetch(targetUrl, {
       headers,
       method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(15000),
     });
 
     const resHeaders = new Headers(response.headers);
     resHeaders.set("Access-Control-Allow-Origin", "*");
-    resHeaders.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    resHeaders.set("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
     resHeaders.set("Access-Control-Allow-Headers", "*");
+    resHeaders.set("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges, Content-Type");
 
     const contentType = response.headers.get("content-type") || "";
 
@@ -57,6 +60,10 @@ export async function GET(req: NextRequest) {
       targetUrl.includes(".m3u8")
     ) {
       let text = await response.text();
+      resHeaders.delete("content-length");
+      resHeaders.delete("content-encoding");
+      resHeaders.set("Content-Type", "application/vnd.apple.mpegurl");
+      resHeaders.set("Cache-Control", "public, max-age=30");
 
       const baseUrl = targetUrl.substring(0, targetUrl.lastIndexOf("/") + 1);
       const targetOrigin = new URL(targetUrl).origin;
