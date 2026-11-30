@@ -16,3 +16,4 @@
 - [2026-11-20] (frontend): verify provider health and fallback routing
 - [2026-11-24] (frontend): check edge route caching headers and timeouts
 - [2026-11-26] (frontend): verify subtitle track parsing and player state reset
+- [2026-11-30] (frontend): verify provider health and fallback routing
