@@ -26,6 +26,8 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
     const [retryCount, setRetryCount] = useState(0)
     const [activeServer, setActiveServer] = useState<any>(null)
     const [availableServers, setAvailableServers] = useState<any[]>([])
+    const [selectedQuality, setSelectedQuality] = useState<string | null>(null)
+    const failedServersRef = useRef<Set<string>>(new Set())
     const videoRef = useRef<HTMLVideoElement>(null)
     const hlsRef = useRef<Hls | null>(null)
 
@@ -79,15 +81,16 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
             setError('All streaming nodes offline.')
             return
         }
-        const currentIndex = availableServers.findIndex(s => s.name === activeServer.name)
-        const nextIndex = (currentIndex + 1) % availableServers.length
-        
-        if (nextIndex === 0) {
+        failedServersRef.current.add(activeServer.name)
+        const nextServer = availableServers.find(s => !failedServersRef.current.has(s.name))
+
+        if (!nextServer) {
             setError('All streaming nodes offline.')
             return
         }
-        
-        setActiveServer(availableServers[nextIndex])
+
+        setActiveServer(nextServer)
+        setSelectedQuality(null)
         setRetryCount(0)
         setError(null)
     }, [activeServer, availableServers])
@@ -95,7 +98,9 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
     const initializePlayer = useCallback(() => {
         if (!activeServer || !activeServer.isNative || !videoRef.current) return
 
-        const videoSource = activeServer.sources?.find((s: any) => s.quality === '1080p') ||
+        const videoSource =
+            (selectedQuality && activeServer.sources?.find((s: any) => s.quality === selectedQuality)) ||
+            activeServer.sources?.find((s: any) => s.quality === '1080p') ||
             activeServer.sources?.find((s: any) => s.quality === '720p') ||
             activeServer.sources?.find((s: any) => s.quality === 'default') ||
             activeServer.sources?.[0]
@@ -151,6 +156,8 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
 
     useEffect(() => {
         // Reset state when episode or audio track (sub/dub) changes
+        failedServersRef.current.clear()
+        setSelectedQuality(null)
         setSources(null)
         setAvailableServers([])
         setActiveServer(null)
@@ -219,16 +226,28 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
             )
         }
 
-        // Handle Native HLS (HiAnime)
+        // Handle Native HLS (HiAnime / AnimePahe / Witanime)
         return (
             <div className="aspect-video bg-black rounded-xl overflow-hidden relative border border-white/10 shadow-2xl">
                 <video
                     ref={videoRef}
                     className="w-full h-full"
                     controls
+                    crossOrigin="anonymous"
                     poster={poster}
                     playsInline
-                />
+                >
+                    {Array.isArray(activeServer.subtitles) && activeServer.subtitles.map((sub: any, i: number) => (
+                        <track
+                            key={`${sub.lang || 'sub'}-${i}`}
+                            kind="subtitles"
+                            src={sub.url}
+                            srcLang={sub.lang?.slice(0, 2)?.toLowerCase() || 'en'}
+                            label={sub.lang || 'English'}
+                            default={i === 0}
+                        />
+                    ))}
+                </video>
             </div>
         )
     }
@@ -247,7 +266,10 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
                             key={`${server.provider}-${idx}`}
                             size="sm"
                             variant={activeServer?.name === server.name ? 'default' : 'outline'}
-                            onClick={() => setActiveServer(server)}
+                            onClick={() => {
+                                setSelectedQuality(null)
+                                setActiveServer(server)
+                            }}
                             className={cn(
                                 "text-[10px] h-9 px-4 font-black uppercase tracking-widest transition-all rounded-xl border",
                                 activeServer?.name === server.name 
@@ -259,6 +281,26 @@ export function StreamingPlayer({ episodeId, episodeNumber, poster, provider, ma
                         </Button>
                     ))}
                 </div>
+                {activeServer?.isNative && Array.isArray(activeServer.sources) && activeServer.sources.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Quality</span>
+                        {activeServer.sources.map((src: any, i: number) => (
+                            <button
+                                key={`${src.quality || 'auto'}-${i}`}
+                                type="button"
+                                onClick={() => setSelectedQuality(src.quality)}
+                                className={cn(
+                                    "text-[10px] px-2.5 py-1 rounded-lg font-bold uppercase border transition-all",
+                                    (selectedQuality || activeServer.sources[0]?.quality) === src.quality
+                                        ? "bg-indigo-500/20 border-indigo-500/50 text-indigo-300"
+                                        : "bg-white/5 border-white/5 text-white/50 hover:text-white"
+                                )}
+                            >
+                                {src.quality || 'Auto'}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* Video Container */}
