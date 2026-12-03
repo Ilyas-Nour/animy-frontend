@@ -23,6 +23,8 @@ const MangaPage = ({
     isCurrentPage?: boolean
 }) => {
     const [loaded, setLoaded] = useState(false)
+    const [failed, setFailed] = useState(false)
+    const [retryNum, setRetryNum] = useState(0)
     const [inView, setInView] = useState(false)
     const ref = React.useRef<HTMLDivElement>(null)
 
@@ -46,6 +48,21 @@ const MangaPage = ({
         return () => observer.disconnect()
     }, [readingMode, isCurrentPage])
 
+    const rawSrc = page.img || page.url || page
+    const imgSrc = retryNum > 0
+        ? `${rawSrc}${rawSrc.includes('?') ? '&' : '?'}retry=${retryNum}`
+        : rawSrc
+
+    const handleImageError = () => {
+        if (retryNum < 2) {
+            setTimeout(() => {
+                setRetryNum((n) => n + 1)
+            }, 800 * (retryNum + 1))
+        } else {
+            setFailed(true)
+        }
+    }
+
     return (
         <div 
             ref={ref} 
@@ -56,22 +73,44 @@ const MangaPage = ({
         >
             {(inView || isCurrentPage) && (
                 <>
-                    <Image
-                        src={page.img || page.url || page}
-                        alt={`Page ${page.page || index + 1}`}
-                        width={0}
-                        height={0}
-                        sizes="100vw"
-                        className={cn(
-                            "w-full h-auto object-contain z-10 transition-all duration-700",
-                            loaded ? "opacity-100 scale-100" : "opacity-0 scale-95",
-                            readingMode === 'horizontal' && "max-h-full"
-                        )}
-                        onLoad={() => setLoaded(true)}
-                        referrerPolicy="no-referrer"
-                        unoptimized
-                    />
-                    {!loaded && (
+                    {!failed ? (
+                        <Image
+                            src={imgSrc}
+                            alt={`Page ${page.page || index + 1}`}
+                            width={0}
+                            height={0}
+                            sizes="100vw"
+                            className={cn(
+                                "w-full h-auto object-contain z-10 transition-all duration-700",
+                                loaded ? "opacity-100 scale-100" : "opacity-0 scale-95",
+                                readingMode === 'horizontal' && "max-h-full"
+                            )}
+                            onLoad={() => {
+                                setLoaded(true)
+                                setFailed(false)
+                            }}
+                            onError={handleImageError}
+                            referrerPolicy="no-referrer"
+                            unoptimized
+                        />
+                    ) : (
+                        <div className="py-16 flex flex-col items-center justify-center gap-3 z-10">
+                            <span className="text-xs font-bold text-white/50">Failed to load Page {index + 1}</span>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                    setFailed(false)
+                                    setLoaded(false)
+                                    setRetryNum((n) => n + 1)
+                                }}
+                                className="text-xs border-white/15 hover:bg-white/10"
+                            >
+                                Retry Page
+                            </Button>
+                        </div>
+                    )}
+                    {!loaded && !failed && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center -z-0 gap-3">
                             <Loader2 className="h-8 w-8 animate-spin text-primary/20" />
                             <span className="text-[10px] font-black uppercase tracking-widest text-white/10">Loading Scroll {index + 1}</span>
