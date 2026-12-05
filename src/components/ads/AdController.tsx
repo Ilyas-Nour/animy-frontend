@@ -15,15 +15,16 @@ export function AdController() {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
-  // Disable pop-under ads on auth and discovery pages
-  const isAuthPage = pathname?.includes('/auth/') || pathname?.endsWith('/login') || pathname?.endsWith('/register');
-  const isDiscoveryPage = pathname?.includes('/discovery');
+  // Only show ads on anime details (/anime/[id]) and manga details (/manga/[id]) pages
+  const isAnimeDetailsPage = /^\/(?:[a-z]{2}\/)?anime\/\d+/.test(pathname || '');
+  const isMangaDetailsPage = /^\/(?:[a-z]{2}\/)?manga\/\d+/.test(pathname || '');
+  const shouldShowAds = isAnimeDetailsPage || isMangaDetailsPage;
 
   useEffect(() => {
     setMounted(true);
-    // If we navigate to a no-ad page, safely clean up any ad scripts and iframes
+    // If we navigate to a non-ad page, safely clean up any ad scripts and iframes
     // without triggering a disruptive hard window reload.
-    if (isAuthPage || isDiscoveryPage) {
+    if (!shouldShowAds) {
       try {
         const adElements = document.querySelectorAll(
           `script[src*="${D1}"], script[src*="${D2}"], script[src*="${D3}"], iframe[src*="${D1}"], iframe[src*="${D2}"], iframe[src*="${D3}"]`
@@ -33,9 +34,9 @@ export function AdController() {
         // Safe fallback if DOM query fails
       }
     }
-  }, [isAuthPage, isDiscoveryPage]);
+  }, [shouldShowAds]);
 
-  if (isAuthPage || isDiscoveryPage || !mounted) {
+  if (!shouldShowAds || !mounted) {
     return null;
   }
 
